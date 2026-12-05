@@ -1,0 +1,46 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "create-runner-token input",
+    "$id": "http://nethserver.org/json-schema/task/input/gitlab/create-runner-token",
+    "description": "Create an instance runner authentication token (glrt-...) for an authorized NS8 GitLab Runner module",
+    "examples": [
+        {
+            "description": "NS8 Runner (gitlab-runner1)",
+            "tag_list": ["linux", "podman"],
+            "run_untagged": true,
+            "locked": false,
+            "access_level": "not_protected"
+        }
+    ],
+    "type": "object",
+    "properties": {
+        "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "default": "NS8 External Podman Runner"
+        },
+        "tag_list": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+            },
+            "default": []
+        },
+        "run_untagged": {
+            "type": "boolean",
+            "default": true
+        },
+        "locked": {
+            "type": "boolean",
+            "default": false
+        },
+        "access_level": {
+            "type": "string",
+            "enum": ["not_protected", "ref_protected"],
+            "default": "not_protected"
+        }
+    }
+}

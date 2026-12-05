@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import os
+import subprocess
+import sys
+import time
+import agent
+
+
+def run_cmd(cmd, input_text=None):
+    return subprocess.run(cmd, input=input_text, capture_output=True, text=True)
+
+
+request = json.load(sys.stdin)
+
+env = dict(os.environ)
+if os.path.exists("environment"):
+    try:
+        env.update(agent.read_envfile("environment"))
+    except Exception as ex:
+        print(agent.SD_WARNING + f"Failed to read environment file: {ex}", file=sys.stderr)
+
+host = (env.get("HOST") or "").strip()
+local_port = str(env.get("GITLAB_NGINX_PORT") or "").strip()
+node_id = str(env.get("NODE_ID") or "").strip()
+
+if not host:
+    agent.set_status("validation-failed")
+    json.dump([{"field": "description", "parameter": "description", "value": "", "error": "gitlab_not_configured"}], fp=sys.stdout)
+    sys.exit(2)
+
+description = (request.get("description") or "NS8 External Podman Runner").strip()
+raw_tags = request.get("tag_list") or []
+tag_list = [str(t).strip() for t in raw_tags if str(t).strip()]
+run_untagged = bool(request.get("run_untagged", True))
+if not tag_list:
+    run_untagged = True
+locked = bool(request.get("locked", False))
+access_level = request.get("access_level") or "not_protected"
+if access_level not in ("not_protected", "ref_protected"):
+    access_level = "not_protected"
+
+# Wait up to 180 seconds for gitlab-app to be running and web/database ready
+for _ in range(36):
+    chk = run_cmd(["podman", "inspect", "-f", "{{.State.Running}}", "gitlab-app"])
+    if chk.returncode == 0 and chk.stdout.strip() == "true":
+        ready = run_cmd(["podman", "exec", "gitlab-app", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/-/readiness"])
+        if ready.returncode == 0:
+            break
+        signin = run_cmd(["podman", "exec", "gitlab-app", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:80/users/sign_in"])
+        if signin.returncode == 0:
+            break
+    time.sleep(5)
+else:
+    print(agent.SD_ERR + "GitLab web service is not ready yet; please wait for GitLab initialization to finish.", file=sys.stderr)
+    sys.exit(1)
+
+runner_params_json = json.dumps({
+    "description": description,
+    "tag_list": tag_list,
+    "run_untagged": run_untagged,
+    "locked": locked,
+    "access_level": access_level,
+})
+
+ruby_script = """
+require 'json'
+cfg = JSON.parse(ENV.fetch('RUNNER_PARAMS_JSON'))
+user = User.admins.first
+if user.nil?
+  puts "ERR:No admin user found"
+  exit 1
+end
+res = Ci::Runners::CreateRunnerService.new(
+  user: user,
+  params: {
+    runner_type: 'instance_type',
+    description: cfg['description'],
+    tag_list: cfg['tag_list'],
+    run_untagged: cfg['run_untagged'],
+    locked: cfg['locked'],
+    access_level: cfg['access_level']
+  }
+).execute
+if res.success?
+  runner = res.payload[:runner]
+  puts "RESULT_JSON=" + JSON.generate({ token: runner.token, runner_id: runner.id })
+else
+  puts "ERR:#{res.message}"
+  exit 1
+end
+"""
+
+rails_res = run_cmd(
+    [
+        "podman",
+        "exec",
+        "-i",
+        "-e",
+        f"RUNNER_PARAMS_JSON={runner_params_json}",
+        "gitlab-app",
+        "gitlab-rails",
+        "runner",
+        "-e",
+        "production",
+        "-",
+    ],
+    input_text=ruby_script,
+)
+
+if rails_res.returncode != 0:
+    print(agent.SD_ERR + f"gitlab-rails runner failed: {rails_res.stderr}\n{rails_res.stdout}", file=sys.stderr)
+    sys.exit(1)
+
+parsed = None
+for line in rails_res.stdout.splitlines():
+    if line.startswith("RESULT_JSON="):
+        parsed = json.loads(line.partition("=")[2].strip())
+        break
+
+if not parsed or not parsed.get("token"):
+    print(agent.SD_ERR + f"Failed to parse runner token from output: {rails_res.stdout}", file=sys.stderr)
+    sys.exit(1)
+
+json.dump(
+    {
+        "token": parsed["token"],
+        "runner_id": int(parsed["runner_id"]),
+        "url": f"https://{host}",
+        "host": host,
+        "local_port": local_port,
+        "node_id": node_id,
+    },
+    fp=sys.stdout,
+)

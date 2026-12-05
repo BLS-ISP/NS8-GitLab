@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import os
+import sys
+import agent
+
+env = dict(os.environ)
+if os.path.exists("environment"):
+    try:
+        env.update(agent.read_envfile("environment"))
+    except Exception as ex:
+        print(agent.SD_WARNING + f"Failed to read environment file: {ex}", file=sys.stderr)
+
+host = (env.get("HOST") or "").strip()
+agent_id = env["AGENT_ID"]
+key = f"{agent_id}/srv/http/gitlab"
+
+rdb = agent.redis_connect(privileged=True)
+if host:
+    record = {
+        "host": host,
+        "url": f"https://{host}",
+        "local_port": str(env.get("GITLAB_NGINX_PORT") or ""),
+    }
+    if rdb.hgetall(key) != record:
+        rdb.hset(key, mapping=record)
+        rdb.publish(
+            f"{agent_id}/event/service-gitlab-changed",
+            json.dumps({
+                **record,
+                "key": key,
+                "module_id": env["MODULE_ID"],
+                "module_uuid": env.get("MODULE_UUID", ""),
+            }),
+        )

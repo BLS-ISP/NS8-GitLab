@@ -1,0 +1,46 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "create-runner-token output",
+    "$id": "http://nethserver.org/json-schema/task/output/gitlab/create-runner-token",
+    "description": "Created GitLab runner authentication token and instance connection metadata",
+    "examples": [
+        {
+            "token": "glrt-exampletoken123456",
+            "runner_id": 2,
+            "url": "https://git.example.org",
+            "host": "git.example.org",
+            "local_port": "20000",
+            "node_id": "1"
+        }
+    ],
+    "type": "object",
+    "required": [
+        "token",
+        "runner_id",
+        "url",
+        "host",
+        "local_port",
+        "node_id"
+    ],
+    "properties": {
+        "token": {
+            "type": "string",
+            "minLength": 1
+        },
+        "runner_id": {
+            "type": "integer"
+        },
+        "url": {
+            "type": "string"
+        },
+        "host": {
+            "type": "string"
+        },
+        "local_port": {
+            "type": "string"
+        },
+        "node_id": {
+            "type": "string"
+        }
+    }
+}

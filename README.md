@@ -20,7 +20,7 @@
 - **NS8 Smarthost / SMTP integration** (automatic discovery and reload on `smarthost-changed` events)
 - **Git over SSH** (automatically allocates a dedicated TCP port, opens it in the NS8 node firewall via `node:fwadm`, and configures `gitlab_shell_ssh_port`)
 - **Integrated GitLab Container Registry** (optional, exposed on a separate FQDN via Traefik)
-- **Integrated GitLab Runner (`v19.6.1`)** (optional toggle in UI; enables `podman.socket` and automatically registers the instance runner in the background using the `glrt-` runner authentication token workflow once GitLab is ready)
+- **Integrated GitLab Runner (`v19.6.1`)** (optional toggle in UI; enables `podman.socket` and automatically registers the instance runner in the background using the `glrt-` runner authentication token workflow once GitLab is ready; for isolated multi-instance or multi-node CI scaling, use the companion [`NS8-GitLab-Runner`](https://github.com/BLS-ISP/NS8-GitLab-Runner) module via `gitlab@any:runneradm`)
 - **Custom Disk / Volume Selection** (`org.nethserver.volumes` label unlocks NS8 disk selection for `gitlab-data`, `gitlab-config`, `gitlab-logs`, and `gitlab-runner-config`)
 - **Backup, Restore & Clone/Move** (`module-dump-state`, `module-cleanup-state`, `restore-module` with `40restoreDB`, `clone-module`, and `update-module` support)
 
@@ -35,7 +35,7 @@
    - **URL:** `https://raw.githubusercontent.com/BLS-ISP/ns8-nethforge/repomd/ns8/updates/`
    - **Status:** Enabled
 4. Open **Software center**, find **GitLab**, and click **Install** (you can optionally expand **Configure additional volumes** during installation to place `gitlab-data` on a dedicated disk).
-5. Future module updates published with a newer Semantic Version tag (e.g. `1.1.1`, `1.2.0`) will automatically appear in the **Software center → Updates** view.
+5. Future module updates published with a newer Semantic Version tag (e.g. `1.2.0`, `1.3.0`) will automatically appear in the **Software center → Updates** view.
 
 > **Tip:** To clear the 1-hour repository metadata cache on NS8 and immediately see a newly published release:
 > ```bash
@@ -49,13 +49,13 @@
 Instantiate the module using a **Semantic Version tag** (do not use `:latest` in production, as NS8 skips UI updates for `:latest` development instances):
 
 ```bash
-add-module ghcr.io/bls-isp/gitlab:1.1.1 1
+add-module ghcr.io/bls-isp/gitlab:1.2.0 1
 ```
 
 The output of the command will return the instance name:
 
 ```json
-{"module_id": "gitlab1", "image_name": "gitlab", "image_url": "ghcr.io/bls-isp/gitlab:1.1.1"}
+{"module_id": "gitlab1", "image_name": "gitlab", "image_url": "ghcr.io/bls-isp/gitlab:1.2.0"}
 ```
 
 ---
@@ -239,21 +239,21 @@ To add persistent custom GitLab Omnibus settings (such as time zone, rack attack
 Updates are normally applied through the **NethServer 8 Software Center UI**. To manually update via CLI:
 
 ```bash
-api-cli run update-module --data '{"module_url":"ghcr.io/bls-isp/gitlab:1.1.1","instances":["gitlab1"]}'
+api-cli run update-module --data '{"module_url":"ghcr.io/bls-isp/gitlab:1.2.0","instances":["gitlab1"]}'
 ```
 
 ---
 
 ## Publishing a New Release (Semantic Versioning)
 
-In accordance with NethServer 8 standards, releases must use pure **Semantic Versioning (`X.Y.Z`) without a `v` prefix** (e.g. `1.1.1`, `1.2.0`, or `1.2.0-testing.1` for pre-releases):
+In accordance with NethServer 8 standards, releases must use pure **Semantic Versioning (`X.Y.Z`) without a `v` prefix** (e.g. `1.2.0`, `1.3.0`, or `1.3.0-testing.1` for pre-releases):
 
 ```bash
-git tag -a 1.1.1 -m "Release 1.1.1"
+git tag -a 1.2.0 -m "Release 1.2.0"
 git push origin main --tags
 ```
 
-The GitHub Actions workflow (`.github/workflows/publish-images.yml`) automatically builds and publishes `ghcr.io/bls-isp/gitlab:1.1.1` and updates `:latest`.
+The GitHub Actions workflow (`.github/workflows/publish-images.yml`) automatically builds and publishes `ghcr.io/bls-isp/gitlab:1.2.0` and updates `:latest`.
 
 ---
 
@@ -272,7 +272,7 @@ remove-module --no-preserve gitlab1
 Test the module using the `test-module.sh` script:
 
 ```bash
-./test-module.sh <NODE_ADDR> ghcr.io/bls-isp/gitlab:1.1.1
+./test-module.sh <NODE_ADDR> ghcr.io/bls-isp/gitlab:1.2.0
 ```
 
 ---
