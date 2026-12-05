@@ -29,6 +29,16 @@ Check if gitlab services are started
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+    ${srv_host}  ${rc} =    Execute Command    redis-cli hget module/${module_id}/srv/http/gitlab host
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Strings    ${srv_host}    git.example.org
+
+    ${role_ok}  ${rc} =    Execute Command    redis-cli sismember module/${module_id}/roles/runneradm create-runner-token
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Strings    ${role_ok}    1
+
 Check if gitlab SSO and custom configuration work
     ${sso_payload} =    Evaluate    shlex.quote(json.dumps({"host": "git.example.org", "http2https": False, "lets_encrypt": False, "ldap_domain": "", "registry_host": "registry.example.org", "runner_enabled": True, "sso_enabled": True, "oidc_enabled": True, "oidc_label": "Keycloak SSO", "oidc_issuer": "https://sso.example.org/realms/main", "oidc_client_id": "gitlab-client", "oidc_client_secret": "SuperSecretOIDC123", "saml_enabled": True, "saml_idp_sso_target_url": "https://idp.example.org/saml/sso", "saml_idp_cert_fingerprint": "AA:BB:CC:DD:EE:FF", "custom_gitlab_rb": "# custom test setting\\ngitlab_rails['time_zone'] = 'UTC'"}))    modules=json,shlex
     ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data ${sso_payload}
@@ -84,6 +94,16 @@ Check if gitlab SSO and custom configuration work
     ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-active gitlab.service gitlab-app.service gitlab-runner.service
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+    ${srv_host}  ${rc} =    Execute Command    redis-cli hget module/${module_id}/srv/http/gitlab host
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Strings    ${srv_host}    git.example.org
+
+    ${role_ok}  ${rc} =    Execute Command    redis-cli sismember module/${module_id}/roles/runneradm create-runner-token
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Strings    ${role_ok}    1
 
 Check if gitlab is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}

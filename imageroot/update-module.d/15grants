@@ -1,0 +1,42 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+set -e
+exec 1>&2
+
+# Ensure runneradm role is present for instances upgraded from pre-1.2.0
+redis-exec SADD "${AGENT_ID}/roles/runneradm" create-runner-token
+
+# Ensure configured instances advertise srv/http/gitlab in Redis on upgrade
+python3 - <<'EOF'
+import json
+import os
+import sys
+import agent
+
+env = dict(os.environ)
+if os.path.exists("environment"):
+    try:
+        env.update(agent.read_envfile("environment"))
+    except Exception as ex:
+        print(agent.SD_WARNING + f"Failed to read environment file: {ex}", file=sys.stderr)
+
+host = (env.get("HOST") or "").strip()
+if host:
+    agent_id = env["AGENT_ID"]
+    key = f"{agent_id}/srv/http/gitlab"
+    record = {
+        "host": host,
+        "url": f"https://{host}",
+        "local_port": str(env.get("GITLAB_NGINX_PORT") or ""),
+    }
+    try:
+        rdb = agent.redis_connect(privileged=True)
+        rdb.hset(key, mapping=record)
+    except Exception as ex:
+        print(agent.SD_WARNING + f"Failed to publish {key}: {ex}", file=sys.stderr)
+EOF

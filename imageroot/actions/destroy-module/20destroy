@@ -25,6 +25,26 @@ try:
 except Exception as ex:
     print(agent.SD_WARNING + f"Failed to unbind LDAP user domains: {ex}", file=sys.stderr)
 
+# Clean up published GitLab service provider record and roles in Redis
+try:
+    agent_id = os.environ["AGENT_ID"]
+    rdb = agent.redis_connect(privileged=True)
+    if rdb.delete(f"{agent_id}/srv/http/gitlab"):
+        rdb.publish(
+            f"{agent_id}/event/service-gitlab-changed",
+            json.dumps({
+                "host": "",
+                "url": "",
+                "local_port": "",
+                "key": f"{agent_id}/srv/http/gitlab",
+                "module_id": os.environ["MODULE_ID"],
+                "module_uuid": os.environ.get("MODULE_UUID", ""),
+            }),
+        )
+    rdb.delete(f"{agent_id}/roles/runneradm")
+except Exception as ex:
+    print(agent.SD_WARNING + f"Failed to clean up Redis service provider keys: {ex}", file=sys.stderr)
+
 # Find default traefik instance for current node
 default_traefik_id = agent.resolve_agent_id("traefik@node")
 if default_traefik_id is not None:

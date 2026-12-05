@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+set -e
+exec 1>&2
+
+# Allow NS8 GitLab Runner modules (gitlab@any:runneradm) to request an instance runner token
+redis-exec SADD "${AGENT_ID}/roles/runneradm" create-runner-token
