@@ -31,6 +31,12 @@ buildah run \
     nodebuilder-gitlab \
     sh -c "corepack enable && yarn install && yarn build"
 
+# Clean bytecode, normalize LF line endings, and enforce executable permissions
+find imageroot -name "__pycache__" -type d -exec rm -rf {} +
+find imageroot -name "*.pyc" -delete
+find imageroot -type f -exec sed -i 's/\r$//' {} +
+chmod +x imageroot/actions/*/[0-9]* imageroot/update-module.d/* imageroot/bin/* imageroot/events/*/[0-9]*
+
 # Add imageroot directory to the container image
 buildah add "${container}" imageroot /imageroot
 buildah add "${container}" ui/dist /ui
@@ -41,7 +47,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.rootfull=0" \
     --label="org.nethserver.min-core=3.0.0" \
     --label="org.nethserver.volumes=gitlab-data gitlab-config gitlab-logs gitlab-runner-config" \
-    --label="org.nethserver.images=docker.io/gitlab/gitlab-ce:19.6.2-ce.0 docker.io/gitlab/gitlab-runner:v19.6.1" \
+    --label="org.nethserver.images=docker.io/gitlab/gitlab-ce:19.6.3-ce.0 docker.io/gitlab/gitlab-runner:alpine-v19.6.2" \
     "${container}"
 # Commit the image
 buildah commit "${container}" "${repobase}/${reponame}"

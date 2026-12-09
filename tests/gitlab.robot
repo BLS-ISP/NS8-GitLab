@@ -29,6 +29,11 @@ Check if gitlab services are started
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+    ${runner_ver}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec gitlab-runner gitlab-runner --version
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${runner_ver}    19.6.2
+
     ${srv_host}  ${rc} =    Execute Command    redis-cli hget module/${module_id}/srv/http/gitlab host
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
@@ -94,6 +99,11 @@ Check if gitlab SSO and custom configuration work
     ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-active gitlab.service gitlab-app.service gitlab-runner.service
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+    ${runner_ver}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec gitlab-runner gitlab-runner --version
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${runner_ver}    19.6.2
 
     ${srv_host}  ${rc} =    Execute Command    redis-cli hget module/${module_id}/srv/http/gitlab host
     ...    return_rc=True

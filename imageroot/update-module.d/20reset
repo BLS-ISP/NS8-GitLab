@@ -33,6 +33,13 @@ if "GITLAB_INITIAL_PASSWORD" in os.environ:
     agent.dump_env()
 EOF
 
+# Ensure updated container images are present locally before restarting services
+for img in "${GITLAB_CE_IMAGE:-}" "${GITLAB_RUNNER_IMAGE:-}"; do
+    if [[ -n "${img}" ]] && ! podman image exists "${img}"; then
+        podman pull "${img}"
+    fi
+done
+
 systemctl --user daemon-reload
 systemctl --user try-restart gitlab.service gitlab-app.service
 
