@@ -19,6 +19,7 @@ ExecStartPre=/bin/rm -f %t/gitlab-app.pid %t/gitlab-app.ctr-id
 ExecStartPre=/usr/local/bin/runagent ../bin/write-config
 ExecStart=/usr/bin/podman run \
     --detach \
+    --pull=missing \
     --name gitlab-app \
     --conmon-pidfile=%t/gitlab-app.pid \
     --cidfile=%t/gitlab-app.ctr-id \

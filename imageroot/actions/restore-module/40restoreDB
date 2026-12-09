@@ -12,6 +12,7 @@ exec 1>&2
 
 # Restore GitLab PostgreSQL database from the backup archive created by module-dump-state
 podman run --rm \
+    --pull=missing \
     --name gitlab-restore-db \
     --shm-size=512m \
     --volume "${PWD}/gitlab.rb:/assets/ns8-gitlab.rb:ro,Z" \

@@ -11,7 +11,7 @@
 
 ## Features
 
-- **GitLab CE (`19.6.2-ce.0`)** running in a rootless Podman pod behind the NS8 Traefik reverse proxy
+- **GitLab CE (`19.6.3-ce.0`)** running in a rootless Podman pod behind the NS8 Traefik reverse proxy
 - **Let's Encrypt & HTTP-to-HTTPS redirect** configurable via the NS8 Web UI
 - **NS8 LDAP / Active Directory integration** (automatic user authentication via NS8 user domains and `Ldapproxy`, including `user-domain-changed` event handler)
 - **NS8 Cluster Single Sign-On (`ns8-idp`, `ns8-lemonldapng`, etc.)** (zero-touch OIDC client registration via `register-client` and automatic reload on `service-oidc-changed` events)
@@ -20,7 +20,7 @@
 - **NS8 Smarthost / SMTP integration** (automatic discovery and reload on `smarthost-changed` events)
 - **Git over SSH** (automatically allocates a dedicated TCP port, opens it in the NS8 node firewall via `node:fwadm`, and configures `gitlab_shell_ssh_port`)
 - **Integrated GitLab Container Registry** (optional, exposed on a separate FQDN via Traefik)
-- **Integrated GitLab Runner (`v19.6.1`)** (optional toggle in UI; enables `podman.socket` and automatically registers the instance runner in the background using the `glrt-` runner authentication token workflow once GitLab is ready; for isolated multi-instance or multi-node CI scaling, use the companion [`NS8-GitLab-Runner`](https://github.com/BLS-ISP/NS8-GitLab-Runner) module via `gitlab@any:runneradm`)
+- **Integrated GitLab Runner (`alpine-v19.6.2`)** (optional toggle in UI; enables `podman.socket` and automatically registers the instance runner in the background using the `glrt-` runner authentication token workflow once GitLab is ready; for isolated multi-instance or multi-node CI scaling, use the companion [`NS8-GitLab-Runner`](https://github.com/BLS-ISP/NS8-GitLab-Runner) module via `gitlab@any:runneradm`)
 - **Custom Disk / Volume Selection** (`org.nethserver.volumes` label unlocks NS8 disk selection for `gitlab-data`, `gitlab-config`, `gitlab-logs`, and `gitlab-runner-config`)
 - **Backup, Restore & Clone/Move** (`module-dump-state`, `module-cleanup-state`, `restore-module` with `40restoreDB`, `clone-module`, and `update-module` support)
 
@@ -164,8 +164,8 @@ To add persistent custom GitLab Omnibus settings (such as time zone, rack attack
 ### Systemd User Units (`imageroot/systemd/user/`)
 
 - `gitlab.service`: Manages the rootless Podman pod (`gitlab`) with 512 MB `/dev/shm` and port mappings (`GITLAB_NGINX_PORT:80`, `GITLAB_REGISTRY_PORT:5050`, `GITLAB_SSH_PORT:22`).
-- `gitlab-app.service`: Runs the `docker.io/gitlab/gitlab-ce:19.6.2-ce.0` container inside the pod. Executes `../bin/write-config` prior to startup to render `state/gitlab.rb` (mode `0600`), ensure `state/gitlab-custom.rb` (mode `0600`) exists, and render any optional `state/ns8-custom-ca.crt` from `state/environment`, `state/passwords.env`, NethServer 8 `Ldapproxy`, and Redis smarthost settings.
-- `gitlab-runner.service`: Optional container (`docker.io/gitlab/gitlab-runner:v19.6.1`) attached to the rootless `podman.socket` (`%t/podman/podman.sock`).
+- `gitlab-app.service`: Runs the `docker.io/gitlab/gitlab-ce:19.6.3-ce.0` container inside the pod. Executes `../bin/write-config` prior to startup to render `state/gitlab.rb` (mode `0600`), ensure `state/gitlab-custom.rb` (mode `0600`) exists, and render any optional `state/ns8-custom-ca.crt` from `state/environment`, `state/passwords.env`, NethServer 8 `Ldapproxy`, and Redis smarthost settings.
+- `gitlab-runner.service`: Optional container (`docker.io/gitlab/gitlab-runner:alpine-v19.6.2`) attached to the rootless `podman.socket` (`%t/podman/podman.sock`).
 - `gitlab-runner-register.service`: Oneshot background service (`RemainAfterExit=yes`) that waits for `http://127.0.0.1:80/-/readiness` inside `gitlab-app`, generates a `glrt-` runner authentication token via `Ci::Runners::CreateRunnerService`, and registers the runner automatically.
 
 ### Persistent Volumes & State Files (`imageroot/etc/state-include.conf` & `org.nethserver.volumes`)

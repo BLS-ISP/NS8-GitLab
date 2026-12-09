@@ -18,6 +18,7 @@ TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/gitlab-runner.pid %t/gitlab-runner.ctr-id
 ExecStart=/usr/bin/podman run \
     --detach \
+    --pull=missing \
     --name gitlab-runner \
     --conmon-pidfile=%t/gitlab-runner.pid \
     --cidfile=%t/gitlab-runner.ctr-id \
